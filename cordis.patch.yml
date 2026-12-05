@@ -1,0 +1,10 @@
+# Configure the exact Tailscale DNS hostname and absolute CLI path BEFORE enabling.
+# The bundle neither edits trustedHosts nor enables remote access automatically.
+- insert:
+    - id: local-remote-access
+      name: dsh-desktop-tailnet
+      disabled: true
+      config:
+        hostname: ''
+        tailscalePath: ''
+        legacyTakeover: false

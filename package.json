@@ -1,0 +1,32 @@
+{
+  "name": "dsh-desktop-tailnet",
+  "version": "0.1.0-preview.1",
+  "description": "Private Tailscale access to the existing DSH Desktop, with automatic proxy lifecycle and one-use device pairing.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Yingming-Mao",
+  "repository": { "type": "git", "url": "git+https://github.com/Yingming-Mao/dsh-desktop-tailnet.git" },
+  "homepage": "https://github.com/Yingming-Mao/dsh-desktop-tailnet#readme",
+  "bugs": { "url": "https://github.com/Yingming-Mao/dsh-desktop-tailnet/issues" },
+  "engines": { "node": ">=24.9.0", "dsh": "0.2.2-rc.5" },
+  "scripts": {
+    "test": "node --test controller.test.mjs plugin.test.mjs service.test.mjs diagnostics.test.mjs runtime-contract.test.mjs release.test.mjs",
+    "check:release": "node scripts/check-release.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "controller.mjs", "diagnostics.mjs", "pairing.mjs", "state.mjs", "service.mjs", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "README.zh.md", "SECURITY.md", "LICENSE", "CHANGELOG.md", "RELATED_PROJECTS.md", "CONTRIBUTING.md", "RELEASE_CHECKLIST.md", "THIRD_PARTY_NOTICES.md", "vendor/package/dist/qrcode.mjs"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-settings-general", "@deepseek-ai/dsh-client-ui-sidebar", "@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-ui-renderer", "@deepseek-ai/dsh-client-locale", "@deepseek-ai/dsh-client-connection"]
+    }
+  }
+}
