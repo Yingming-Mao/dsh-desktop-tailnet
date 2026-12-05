@@ -8,6 +8,8 @@ Use the **existing DSH Desktop**, its conversations and tools, from your own pho
 
 > Pairing gives the browser **full DSH owner access**, including local files, command execution and permission approvals. This is not guest access, read-only sharing or a multi-user security boundary. Cancelling an unused pairing link does **not** revoke an already authenticated browser. Read [SECURITY.md](SECURITY.md) before enabling.
 
+> **Phone stuck loading or repeatedly reconnecting?** Read [Mobile loading and heartbeat](#mobile-loading-and-heartbeat). In our local deployment, comfortable phone use followed a separate 2-second → 10-second heartbeat trial and application recovery. This package does **not** apply that setting for you; the cause has not been isolated in a controlled test.
+
 ## Why another remote plugin?
 
 This project chooses a small scope: loopback-only proxy, Tailscale Serve, DSH's native browser authentication, explicit pairing and conservative route ownership. Other projects offer LAN access, device revocation, mobile-wide CSS or self-hosted relays; see [RELATED_PROJECTS.md](RELATED_PROJECTS.md). Those capabilities may suit you better. This project does not claim to be first, faster, or more secure overall.
@@ -61,6 +63,36 @@ Do not co-install this candidate with the predecessor `@local/remote-access-plug
 - For repeated reconnects, compare native DSH, proxy diagnostics and `tailscale ping`/`netcheck`. Do not infer mobile latency from proxy timing.
 
 The separate experimental heartbeat override and unpublished core first-page optimization from local development are **not included**. This bundle never changes Gateway heartbeat, restarts Desktop, or updates itself. Keep a last-known-good version and read the plugin manager's actual outcome.
+
+## Mobile loading and heartbeat
+
+### Why this matters
+
+A high-latency or jittery path can appear as an endless loading screen when the live connection keeps closing and reopening. A fast HTTP response from the local proxy does not prove that the phone received its data or kept its WebSocket alive. First check that the page is authenticated and its scripts finish loading: 401/403 errors, unsupported images and a socket that was never attempted require different diagnosis.
+
+In DSH **0.2.2-rc.5**, the Gateway defaults to `websocketHeartbeatIntervalMs: 2000`. This controls both Ping cadence and failure detection: the implementation tracks consecutive checks without qualifying activity, not a fixed per-request timeout. Pong, received messages and certain asynchronous downlink completions reset that tracking. Do not assume an exact universal 4-second deadline. See the pinned [Gateway configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/packages/api/gateway/src/index.ts#L157-L170) and [heartbeat implementation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/packages/api/gateway/src/stream-server.ts#L130-L149).
+
+### What we observed, and what is still a hypothesis
+
+In one private remote deployment, phone RTT spikes were roughly 1.8–2.1 seconds, while the local backend answered small static requests quickly and live connections repeatedly closed from the backend side. The operator tried a **10-second heartbeat interval**. After the application recovered and resources loaded, the user reported comfortable ongoing phone use. A later observation covering about 34 minutes since startup had six established sockets, no backend-side closures and no socket errors; client-side closures still occurred. This is not a claim of one uninterrupted 34-minute connection.
+
+A plausible explanation is that more heartbeat tolerance stopped a disconnect/reload cycle, with warm browser caches and a better network interval also contributing. **This was not a controlled A/B test:** application recovery/restart, caching and network conditions changed too. We did not add a new cache algorithm, and the unpublished core history-window patch was not deployed. A `backend_close` diagnostic alone cannot prove a heartbeat timeout.
+
+### Safe opt-in trial — not an installation default
+
+1. Record the installed DSH version, current **resolved** Gateway configuration, baseline route/RTT and failure counts. Keep the phone page in the foreground and distinguish user navigation/refresh from unexpected closure. Do not publish private hostnames, cookies or pairing links with a report.
+2. Ensure you can reach the Mac locally or through an independent recovery path; do not perform this change using only the remote connection being adjusted. Wait for active tasks and approvals to finish. Keep a known-good configuration and rollback procedure.
+3. Ask the configuration owner to verify the installed Gateway schema and, at an agreed maintenance time, change **only** the following field in the existing `typert-gateway` row (`@deepseek-ai/dsh-api-gateway`). This is a field example, **not** a complete replacement config or a patch to paste into this plugin:
+
+   ```yaml
+   websocketHeartbeatIntervalMs: 10000
+   ```
+
+   Preserve every other current field, including compression and inbox limits; a DSH patch replaces the complete `config`, not a deep merge. Use the supported configuration mechanism for that installed version. **Do not hot-reload the Gateway during a working session:** one local attempt interrupted the Host and required recovery. Avoid an in-app mutation if it immediately reloads core services; arrange an operator-controlled stopped-Host change/restart instead. Never disable authentication to make the trial work.
+4. Verify the actual application result and effective value, then compare the same page/workload/network. Pending, overridden, interrupted or unknown results are not success; inspect state before retrying. The change affects **all Gateway WebSocket clients on that Host**, not just this plugin or phone.
+5. If it does not help or makes recovery worse, restore the exact recorded configuration through the same safe procedure. If the field was originally omitted, remove only the trial override to restore the version's default rather than accumulating conflicting patches. In this pinned version that default is 2000 ms.
+
+**Tradeoff:** increasing the interval also delays detection of genuinely disconnected clients. It does not reduce physical RTT, make Tailscale direct, shrink chat history, or impose a 10-second wait on each message. Normal low-latency setups may not need it. The 10000 ms value is a trial point from one deployment, not a universally validated recommendation.
 
 ## Tests and limitations
 

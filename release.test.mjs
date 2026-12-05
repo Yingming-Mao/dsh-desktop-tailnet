@@ -42,6 +42,20 @@ test('empty release storage does not inherit local predecessor preferences or en
   await state.close();
 });
 
+test('both READMEs document an opt-in heartbeat trial without applying it', () => {
+  for (const file of ['README.md', 'README.zh.md']) {
+    const text = read(file);
+    assert.match(text, /websocketHeartbeatIntervalMs: 2000/);
+    assert.match(text, /websocketHeartbeatIntervalMs: 10000/);
+    assert.match(text, /A\/B/);
+    assert.match(text, /typert-gateway/);
+    assert.match(text, /0\.2\.2-rc\.5/);
+  }
+  assert.match(read('README.md'), /Do not hot-reload the Gateway/);
+  assert.match(read('README.zh.md'), /不要在运行中的工作会话里热重载 Gateway/);
+  assert.doesNotMatch(read('cordis.patch.yml'), /websocketHeartbeatIntervalMs|typert-gateway/);
+});
+
 test('inlined client dictionaries exactly match the shipped translations', () => {
   const source = read('client.js');
   const start = source.indexOf('const DICTIONARIES = ') + 'const DICTIONARIES = '.length;
